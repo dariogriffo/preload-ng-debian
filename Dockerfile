@@ -50,8 +50,16 @@ COPY ${PRELOAD_NG_SRC}/docs/config.example.toml /output/usr/share/doc/preload-ng
 
 # Upstream's units, pointed at the packaged binary. postinst enables and
 # starts the system one; the user one is shipped but never enabled.
+# The system unit also gets CAP_SETUID/CAP_SETGID in AmbientCapabilities:
+# upstream bounds them and documents them (`user =` on plugins) but leaves
+# them out of the ambient set, so the daemon runs without CAP_SETUID and a
+# plugin's setuid() fails with EPERM. Appended only if upstream lacks them.
 RUN sed -i 's|^ExecStart=/usr/local/bin/preload-ng|ExecStart=/usr/bin/preload-ng|' \
         /output/usr/lib/systemd/system/preload-ng.service /output/usr/lib/systemd/user/preload-ng.service \
+    && sed -i -e '/^AmbientCapabilities=/{/CAP_SETUID/!s/$/ CAP_SETUID/;/CAP_SETGID/!s/$/ CAP_SETGID/}' \
+        /output/usr/lib/systemd/system/preload-ng.service \
+    && grep -q '^AmbientCapabilities=.*CAP_SETUID' /output/usr/lib/systemd/system/preload-ng.service \
+    && grep -q '^AmbientCapabilities=.*CAP_SETGID' /output/usr/lib/systemd/system/preload-ng.service \
     && grep -q '^ExecStart=/usr/bin/preload-ng ' /output/usr/lib/systemd/system/preload-ng.service \
     && grep -q '^ExecStart=/usr/bin/preload-ng$' /output/usr/lib/systemd/user/preload-ng.service
 

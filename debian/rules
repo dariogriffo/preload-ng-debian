@@ -32,9 +32,14 @@ override_dh_auto_install:
 	install -D -m 755 target/release/cli debian/preload-ng/usr/bin/preload-ng
 	# Upstream's units, pointed at the packaged binary. dh_installsystemd
 	# installs, enables and starts the system one (debian/preload-ng.service).
-	sed 's|^ExecStart=/usr/local/bin/preload-ng|ExecStart=/usr/bin/preload-ng|' \
+	# Also adds CAP_SETUID/CAP_SETGID to AmbientCapabilities (upstream bounds
+	# them but leaves them out, so plugins' `user =` fails with EPERM).
+	sed -e 's|^ExecStart=/usr/local/bin/preload-ng|ExecStart=/usr/bin/preload-ng|' \
+		-e '/^AmbientCapabilities=/{/CAP_SETUID/!s/$$/ CAP_SETUID/;/CAP_SETGID/!s/$$/ CAP_SETGID/}' \
 		packaging/preload-ng.service > debian/preload-ng.service
 	grep -q '^ExecStart=/usr/bin/preload-ng ' debian/preload-ng.service
+	grep -q '^AmbientCapabilities=.*CAP_SETUID' debian/preload-ng.service
+	grep -q '^AmbientCapabilities=.*CAP_SETGID' debian/preload-ng.service
 	# The user unit is shipped, never enabled: systemctl --user enable --now preload-ng
 	install -d debian/preload-ng/usr/lib/systemd/user
 	sed 's|^ExecStart=/usr/local/bin/preload-ng|ExecStart=/usr/bin/preload-ng|' \
