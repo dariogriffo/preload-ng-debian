@@ -43,7 +43,11 @@ restarts the service.
 - `/usr/bin/preload-ng`: the daemon and its UI. The binary upstream builds is
   called `cli`; it is installed under the name upstream's own installer uses.
 - `/usr/lib/systemd/system/preload-ng.service`: upstream's hardened unit,
-  unchanged except for the binary path. It runs with `Group=preload-ng`, a
+  with two changes: the binary path, and `CAP_SETUID CAP_SETGID` added to
+  `AmbientCapabilities`. Upstream allows both in the bounding set for plugins
+  that run as another user (`user =`), but leaves them out of the ambient
+  set, so without the addition the daemon lacks `CAP_SETUID` and those plugins
+  fail with EPERM. It runs with `Group=preload-ng`, a
   system group the package creates: add yourself to it
   (`sudo adduser $USER preload-ng`) to run `preload-ng top` against the
   service.
