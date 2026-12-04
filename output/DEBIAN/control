@@ -1,0 +1,21 @@
+Source: preload-ng
+Section: admin
+Priority: optional
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Homepage: https://github.com/firelzrd/preload-ng
+Package: preload-ng
+Version: preload_ng_VERSION-BUILD_VERSION~griffo
+Architecture: SUPPORTED_ARCHITECTURES
+Depends: PRELOAD_NG_DEPENDS
+Conflicts: preload
+Description: adaptive readahead daemon that preloads the programs you use
+ preload-ng watches which programs run, predicts which ones will be launched
+ next and reads their binaries and shared libraries into the page cache ahead
+ of time, so they start faster. It is a fork of preload-rs, the Rust rewrite
+ of the classic preload, with a least-squares prediction model, fanotify-based
+ monitoring and a terminal UI (preload-ng top).
+ .
+ The preload-ng system service is enabled and started on install and learns
+ into /var/lib/preload-ng; settings go in /etc/preload-ng/config.toml. It
+ replaces the archive's preload package. This package is a weekly snapshot of
+ upstream's master branch, which has no releases.

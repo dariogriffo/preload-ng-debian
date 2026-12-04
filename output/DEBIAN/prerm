@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+
+# Stop the service on removal, as debhelper's dh_installsystemd does
+if [ -z "${DPKG_ROOT:-}" ] && [ "$1" = remove ] && [ -d /run/systemd/system ] ; then
+	deb-systemd-invoke stop 'preload-ng.service' >/dev/null || true
+fi
+
+exit 0
