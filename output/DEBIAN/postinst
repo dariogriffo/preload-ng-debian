@@ -1,0 +1,37 @@
+#!/bin/sh
+set -e
+
+# The unit runs with Group=preload-ng: members can read the status socket
+# (preload-ng top). It must exist before the service starts.
+if [ "$1" = "configure" ]; then
+	if ! getent group preload-ng >/dev/null; then
+		addgroup --system --quiet preload-ng
+	fi
+fi
+
+# Enable and start the service, as debhelper's dh_installsystemd does
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
+	# was-enabled defaults to true, so new installations run enable.
+	if deb-systemd-helper --quiet was-enabled 'preload-ng.service'; then
+		# Enables the unit on first installation, creates new
+		# symlinks on upgrades if the unit file has changed.
+		deb-systemd-helper enable 'preload-ng.service' >/dev/null || true
+	else
+		# Update the statefile to add new symlinks (if any), which need to be
+		# cleaned up on purge. Also remove old symlinks.
+		deb-systemd-helper update-state 'preload-ng.service' >/dev/null || true
+	fi
+fi
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
+	if [ -d /run/systemd/system ]; then
+		systemctl --system daemon-reload >/dev/null || true
+		if [ -n "$2" ]; then
+			_dh_action=restart
+		else
+			_dh_action=start
+		fi
+		deb-systemd-invoke $_dh_action 'preload-ng.service' >/dev/null || true
+	fi
+fi
+
+exit 0

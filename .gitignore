@@ -1,0 +1,18 @@
+# .deb Packages
+*.deb
+
+# Source packages
+*.dsc
+*.orig.tar.gz
+*.debian.tar.xz
+
+# Downloaded / extracted upstream source
+preload-ng-src/
+preload-ng-src.tar.gz
+preload-ng-*/
+/usr/
+/DEBIAN/
+
+.idea/*
+.DS_Store
+/t/

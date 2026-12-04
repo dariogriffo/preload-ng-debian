@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+# The unit runs with Group=preload-ng: members can read the status socket
+# (preload-ng top). It must exist before the service starts.
+if [ "$1" = "configure" ]; then
+	if ! getent group preload-ng >/dev/null; then
+		addgroup --system --quiet preload-ng
+	fi
+fi
+
+#DEBHELPER#
+
+exit 0

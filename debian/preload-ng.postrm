@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+
+#DEBHELPER#
+
+if [ "$1" = "purge" ]; then
+	# The learned model: rebuilt from scratch on the next install
+	rm -rf /var/lib/preload-ng
+fi
+
+exit 0

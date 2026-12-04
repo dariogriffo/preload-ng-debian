@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+
+# As debhelper's dh_installsystemd does
+if [ "$1" = remove ] && [ -d /run/systemd/system ] ; then
+	systemctl --system daemon-reload >/dev/null || true
+fi
+if [ "$1" = "purge" ]; then
+	if [ -x "/usr/bin/deb-systemd-helper" ]; then
+		deb-systemd-helper purge 'preload-ng.service' >/dev/null || true
+	fi
+	# The learned model: rebuilt from scratch on the next install
+	rm -rf /var/lib/preload-ng
+fi
+
+exit 0

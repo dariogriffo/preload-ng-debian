@@ -1,0 +1,56 @@
+#!/usr/bin/make -f
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+
+# The workspace uses Rust edition 2024, newer than some suites' rustc, so a
+# build-local toolchain is installed with rustup. Crates come from crates.io,
+# pinned by upstream's Cargo.lock (--locked).
+export CARGO_HOME := $(CURDIR)/debian/cargo-home
+export RUSTUP_HOME := $(CURDIR)/debian/rustup-home
+CARGO := $(CARGO_HOME)/bin/cargo
+# Upstream's .cargo/config.toml builds for -C target-cpu=native, i.e. for the
+# build machine's own CPU. RUSTFLAGS replaces that setting, so the binary runs
+# on any CPU of the architecture.
+export RUSTFLAGS := -C target-cpu=generic
+# sqlx checks its queries at compile time against the committed .sqlx/ data
+export SQLX_OFFLINE := true
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	@case "$(DEB_HOST_ARCH)" in \
+		amd64|arm64) ;; \
+		*) echo "Unsupported architecture: $(DEB_HOST_ARCH)"; exit 1 ;; \
+	esac
+	wget -q https://sh.rustup.rs -O debian/rustup-init.sh
+	sh debian/rustup-init.sh -y --no-modify-path --profile minimal --default-toolchain stable
+	$(CARGO) build --release --locked -p cli
+
+override_dh_auto_install:
+	install -D -m 755 target/release/cli debian/preload-ng/usr/bin/preload-ng
+	# Upstream's units, pointed at the packaged binary. dh_installsystemd
+	# installs, enables and starts the system one (debian/preload-ng.service).
+	sed 's|^ExecStart=/usr/local/bin/preload-ng|ExecStart=/usr/bin/preload-ng|' \
+		packaging/preload-ng.service > debian/preload-ng.service
+	grep -q '^ExecStart=/usr/bin/preload-ng ' debian/preload-ng.service
+	# The user unit is shipped, never enabled: systemctl --user enable --now preload-ng
+	install -d debian/preload-ng/usr/lib/systemd/user
+	sed 's|^ExecStart=/usr/local/bin/preload-ng|ExecStart=/usr/bin/preload-ng|' \
+		packaging/preload-ng@user.service > debian/preload-ng/usr/lib/systemd/user/preload-ng.service
+	install -D -m 644 docs/config.example.toml debian/preload-ng/usr/share/doc/preload-ng/examples/config.example.toml
+
+override_dh_auto_test:
+
+# The user unit is installed by hand above and must stay disabled: debhelper
+# would otherwise enable it for every user, next to the system service.
+override_dh_installsystemduser:
+
+override_dh_auto_clean:
+	rm -rf target debian/cargo-home debian/rustup-home debian/rustup-init.sh debian/preload-ng.service
+
+override_dh_strip:
+	dh_strip --no-automatic-dbgsym
+
+override_dh_dwz:
